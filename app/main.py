@@ -6,12 +6,15 @@ from contextlib import asynccontextmanager
 from app.core.models_loader import global_models
 from app.routers import search, upload, view
 from app.core.config import settings
-
+import os
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # 启动时加载模型
     global_models.load_models()
+
+    # 创建图像数据目录
+    os.makedirs(settings.IMAGE_STORAGE_DIR, exist_ok=True)
     yield
     # 关闭时清理资源
     pass
