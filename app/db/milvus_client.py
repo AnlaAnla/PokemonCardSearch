@@ -3,6 +3,7 @@ from app.core.config import settings
 
 
 def init_milvus():
+    print(f"🔌 连接 Milvus: {settings.MILVUS_HOST}:{settings.MILVUS_PORT}")
     connections.connect("default", host=settings.MILVUS_HOST, port=settings.MILVUS_PORT)
 
     if utility.has_collection(settings.COLLECTION_NAME):
@@ -16,7 +17,7 @@ def init_milvus():
         FieldSchema(name="source_id", dtype=DataType.VARCHAR, max_length=64),
         FieldSchema(name="lang", dtype=DataType.VARCHAR, max_length=10),
         FieldSchema(name="card_name", dtype=DataType.VARCHAR, max_length=256),
-        FieldSchema(name="card_num", dtype=DataType.VARCHAR, max_length=64),
+        FieldSchema(name="card_num", dtype=DataType.INT64),
         FieldSchema(name="vector", dtype=DataType.FLOAT_VECTOR, dim=settings.VECTOR_DIM),
     ]
 

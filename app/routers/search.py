@@ -13,7 +13,7 @@ from app.core.config import settings
 router = APIRouter(prefix="/search", tags=["Search"])
 
 
-@router.post("/image")
+@router.post("/image", summary="相似宝可梦图像搜索")
 async def search_image(file: UploadFile = File(...), top_k: int = 5):
     # 1. 读取图片
     content = await file.read()
