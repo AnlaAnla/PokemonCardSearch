@@ -12,7 +12,7 @@ from app.core.models_loader import global_models
 from app.db.milvus_client import milvus_collection
 from app.utils.parser import parse_folder_name
 
-router = APIRouter(prefix="/upload", tags=["Upload"])
+router = APIRouter()
 
 
 def calculate_md5(file_path):
@@ -22,6 +22,28 @@ def calculate_md5(file_path):
         for chunk in iter(lambda: f.read(4096), b""):
             hash_md5.update(chunk)
     return hash_md5.hexdigest()
+
+
+def fix_text_encoding(text: str) -> str:
+    """
+    修复 Zip 解压后的中文乱码
+    原理：Python zipfile 默认用 cp437 解码，导致中文变乱码。
+    我们需要反向 encode('cp437') 拿到原始字节，再用 gbk 或 big5 decode 回来。
+    """
+    try:
+        # 尝试 GBK (兼容简体和大部分繁体，Windows 默认)
+        return text.encode('cp437').decode('gbk')
+    except:
+        try:
+            # 如果是纯繁体系统生成的 zip，可能是 Big5
+            return text.encode('cp437').decode('big5')
+        except:
+            try:
+                # 还有一种情况是本身是 utf-8 但被错误识别
+                return text.encode('cp437').decode('utf-8')
+            except:
+                # 实在解不了，返回原字符串
+                return text
 
 
 def _execute_batch_insert(images, metadata_list, temp_file_paths):
@@ -133,7 +155,10 @@ def process_zip_file(zip_path: str):
         # 2. 遍历文件夹
         print("Scanning files...")
         for root, dirs, files in os.walk(extract_root):
-            folder_name = os.path.basename(root)
+            raw_folder_name = os.path.basename(root)
+            # 修复乱码文件夹名
+            folder_name = fix_text_encoding(raw_folder_name)
+
             meta = parse_folder_name(folder_name)
 
             # 只有当文件夹名称符合格式，且里面有文件时才处理

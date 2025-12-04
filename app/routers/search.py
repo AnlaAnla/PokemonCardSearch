@@ -10,7 +10,7 @@ from app.core.models_loader import global_models
 from app.db.milvus_client import milvus_collection
 from app.core.config import settings
 
-router = APIRouter(prefix="/search", tags=["Search"])
+router = APIRouter()
 
 
 @router.post("/image", summary="相似宝可梦图像搜索")

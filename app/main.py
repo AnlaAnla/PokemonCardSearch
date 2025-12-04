@@ -33,11 +33,12 @@ app.add_middleware(
 
 # 挂载静态文件
 app.mount("/static", StaticFiles(directory=settings.STATIC_DIR), name="static")
+app.include_router(view.router)
 
 # 注册路由
-app.include_router(search.router)
-app.include_router(upload.router)
-app.include_router(view.router)
+app.include_router(search.router, prefix="/api/search", tags=["Search"])
+app.include_router(upload.router, prefix="/api/upload", tags=["Upload"])
+
 
 if __name__ == "__main__":
     import uvicorn
