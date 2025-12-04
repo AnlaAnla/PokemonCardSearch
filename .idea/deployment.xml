@@ -26,7 +26,7 @@
       <paths name="显卡服务器@192.168.77.249">
         <serverdata>
           <mappings>
-            <mapping local="$PROJECT_DIR$" web="/" />
+            <mapping deploy="/ML/RemoteProject/PokemonCardSearch" local="$PROJECT_DIR$" web="/" />
           </mappings>
         </serverdata>
       </paths>

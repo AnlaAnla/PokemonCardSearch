@@ -238,10 +238,13 @@ def process_zip_file(zip_path: str):
             os.remove(zip_path)
 
 
-@router.post("/batch")
+@router.post("/batch", summary="上传宝可梦数据压缩包")
 def upload_zip(file: UploadFile = File(...)):
     """
     上传 ZIP 存入向量库
+    大文件夹.zip
+        小文件夹必须遵循该格式: ('129873', {'us'}, 'Swadloon'), 2
+            图片...
     """
     if not file.filename.endswith(".zip"):
         raise HTTPException(status_code=400, detail="Only zip files are allowed.")

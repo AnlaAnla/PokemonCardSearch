@@ -65,10 +65,9 @@ async def search_image(file: UploadFile = File(...), top_k: int = 5):
     return {"results": formatted_results}
 
 
-@router.post("/filter")
+@router.post("/state", summary="统计")
 async def filter_database(
         card_name: Optional[str] = None,
-        source_id: Optional[str] = None,
         limit: int = 20
 ):
     """数据库元数据过滤"""
@@ -76,24 +75,41 @@ async def filter_database(
     if card_name:
         # 模糊查询
         expr_list.append(f'card_name like "{card_name}%"')
-    if source_id:
-        expr_list.append(f'source_id == "{source_id}"')
 
     expr = " && ".join(expr_list) if expr_list else ""
 
-    # 如果没有条件，查询所有（慎用，有限制）
+    # 如果没有条件，查询所有
     if not expr:
         expr = "id > 0"
 
-    res = milvus_collection.query(
-        expr=expr,
-        output_fields=["id", "img_path", "card_name", "card_num", "lang"],
-        limit=limit
-    )
+    try:
+        # 获取符合条件的总数量 (count(*))
+        count_res = milvus_collection.query(
+            expr=expr,
+            output_fields=["count(*)"]
+        )
+        # count_res 的格式通常是 [{'count(*)': 105}]
+        total_count = count_res[0]["count(*)"]
 
-    # 格式化路径
-    for item in res:
-        full_path = item.pop("img_path", "")
-        item["img_url"] = f"/static/images/{full_path.split('/')[-1]}" if full_path else ""
+        # 步骤 2: 获取实际数据 (带 limit)
+        res = milvus_collection.query(
+            expr=expr,
+            output_fields=["id", "img_path", "card_name", "card_num", "lang"],
+            limit=limit
+        )
 
-    return {"count": len(res), "data": res}
+        # 格式化路径
+        for item in res:
+            full_path = item.pop("img_path", "")
+            item["img_url"] = f"/static/images/{full_path.split('/')[-1]}" if full_path else ""
+
+        return {
+            "total": total_count,
+            "limit": limit,
+            "returned_count": len(res),
+            "data": res
+        }
+
+    except Exception as e:
+        print(f"Query Error: {e}")
+        return {"error": str(e)}
