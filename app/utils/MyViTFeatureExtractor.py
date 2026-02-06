@@ -161,11 +161,9 @@ def compare_images(extractor, img_path_A, img_path_B):
 
 if __name__ == "__main__":
     # ================= 配置 =================
-    # 你的模型保存路径
+    # 模型保存路径
     MODEL_PATH = "/home/martin/ML/Model/pokemon_cls/vit-base-patch16-224-Pokemon02"
 
-    # 这里填入你想测试的两张图片的绝对路径
-    # 建议测试：
     # 1. 一张中文卡 vs 同一张的英文卡
     # 2. 一张卡 vs 一张完全不同的卡
     IMG_1 = r"/home/martin/ML/RemoteProject/untitled10/uploads/伊布us1.png"

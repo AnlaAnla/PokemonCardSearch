@@ -68,6 +68,7 @@ async def search_image(file: UploadFile = File(...), top_k: int = 5):
 @router.post("/state", summary="统计")
 async def filter_database(
         card_name: Optional[str] = None,
+        lang: Optional[str] = None,
         limit: int = 20
 ):
     """数据库元数据过滤"""
@@ -75,6 +76,10 @@ async def filter_database(
     if card_name:
         # 模糊查询
         expr_list.append(f'card_name like "{card_name}%"')
+
+    if lang:
+        # <--- 新增筛选逻辑：精确匹配语言
+        expr_list.append(f'lang == "{lang}"')
 
     expr = " && ".join(expr_list) if expr_list else ""
 
