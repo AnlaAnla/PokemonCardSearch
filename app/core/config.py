@@ -12,7 +12,7 @@ class Settings:
 
     # 模型路径
     YOLO_MODEL_PATH = "/home/martin/ML/Model/card_cls/yolov11n_card_seg01.onnx"
-    VIT_MODEL_PATH = "/home/martin/ML/Model/pokemon_cls/vit-base-patch16-224-Pokemon03"
+    VIT_MODEL_PATH = "/home/martin/ML/Model/pokemon_cls/vit-base-patch16-224-PokemonCN05"
 
     # Milvus 配置
     MILVUS_HOST = "127.0.0.1"

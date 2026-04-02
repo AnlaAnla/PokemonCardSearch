@@ -1,22 +1,26 @@
-import re
-
-
 def parse_folder_name(folder_name: str):
     """
-    解析格式:
-    1. ('129873', {'us'}, 'Swadloon'), 2
-    2. ('2150297', {'us'}, 'Grimsley’s Move'), None
+    Parse:
+    1. 695,阿罗拉 拉达,075_151,Reverse Holo
+    2. 554,神奇糖果,123_151
     """
-    # 这里的正则匹配最后的 , 之后的所有内容作为 card_num
-    pattern = r"\('(.+?)', \{'(.+?)'\}, '(.+?)'\),\s*(.+)"
+    parts = [part.strip() for part in folder_name.split(",", 3)]
+    if len(parts) < 3:
+        return None
 
-    match = re.search(pattern, folder_name)
-    if match:
-        return {
-            "source_id": match.group(1),
-            "lang": match.group(2),
-            "card_name": match.group(3),
-            # 这里获取到的可能是 "2" 或者 "None" 或者 "004"
-            "card_num": match.group(4).strip()
-        }
-    return None
+    source_id, card_name, card_num = parts[:3]
+    if not source_id or not card_name or not card_num:
+        return None
+
+    return {
+        "source_id": source_id,
+        "card_name": card_name,
+        "card_num": card_num,
+        "card_type": parts[3].strip() if len(parts) > 3 else ""
+    }
+
+
+if __name__ == '__main__':
+    result = parse_folder_name("3489,妙蛙花&藤藤蛇GX,083_061,Hyper Rare")
+    print(result)
+    print()

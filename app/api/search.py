@@ -36,13 +36,16 @@ async def search_image(file: UploadFile = File(...), top_k: int = 5):
     query_vector = vectors[0].tolist()
 
     # 4. Milvus 搜索
-    search_params = {"metric_type": "COSINE", "params": {"nprobe": 10}}
+    search_params = {
+        "metric_type": "COSINE",
+        "params": {"ef": 64}
+    }
     results = milvus_collection.search(
         data=[query_vector],
         anns_field="vector",
         param=search_params,
         limit=top_k,
-        output_fields=["id", "img_path", "card_name", "card_num", "lang", "source_id"]
+        output_fields=["id", "img_path", "card_name", "card_num", "card_type", "source_id"]
     )
 
     # 5. 格式化结果
@@ -58,7 +61,7 @@ async def search_image(file: UploadFile = File(...), top_k: int = 5):
                 "score": hit.score,
                 "card_name": hit.entity.get("card_name"),
                 "card_num": hit.entity.get("card_num"),
-                "lang": hit.entity.get("lang"),
+                "card_type": hit.entity.get("card_type"),
                 "img_url": web_path
             })
 
@@ -68,7 +71,7 @@ async def search_image(file: UploadFile = File(...), top_k: int = 5):
 @router.post("/state", summary="统计")
 async def filter_database(
         card_name: Optional[str] = None,
-        lang: Optional[str] = None,
+        card_type: Optional[str] = None,
         limit: int = 20
 ):
     """数据库元数据过滤"""
@@ -77,9 +80,8 @@ async def filter_database(
         # 模糊查询
         expr_list.append(f'card_name like "{card_name}%"')
 
-    if lang:
-        # <--- 新增筛选逻辑：精确匹配语言
-        expr_list.append(f'lang == "{lang}"')
+    if card_type:
+        expr_list.append(f'card_type like "{card_type}%"')
 
     expr = " && ".join(expr_list) if expr_list else ""
 
@@ -99,7 +101,7 @@ async def filter_database(
         # 步骤 2: 获取实际数据 (带 limit)
         res = milvus_collection.query(
             expr=expr,
-            output_fields=["id", "img_path", "card_name", "card_num", "lang"],
+            output_fields=["id", "img_path", "card_name", "card_num", "card_type"],
             limit=limit
         )
 

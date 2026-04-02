@@ -57,6 +57,9 @@ def _execute_batch_insert(images, metadata_list, temp_file_paths):
         print(f"Error in YOLO prediction: {e}")
         return 0
 
+    if len(cropped_imgs) != len(images):
+        raise ValueError(f"YOLO 裁图数量不一致: images={len(images)}, cropped={len(cropped_imgs)}")
+
     # 2. ViT 提取特征
     try:
         vectors = global_models.vit.run(cropped_imgs, normalize=True)
@@ -64,15 +67,18 @@ def _execute_batch_insert(images, metadata_list, temp_file_paths):
         print(f"Error in ViT extraction: {e}")
         return 0
 
+    if len(vectors) != len(metadata_list):
+        raise ValueError(f"向量数量和元数据数量不一致: vectors={len(vectors)}, metadata={len(metadata_list)}")
+
     # 3. 准备 Milvus 数据列
-    # Schema: img_md5, img_path, source_id, lang, card_name, card_num, vector
+    # Schema: img_md5, img_path, source_id, card_name, card_num, card_type, vector
     entities = [
         [],  # 0: img_md5 (VARCHAR)
         [],  # 1: img_path (VARCHAR)
         [],  # 2: source_id (VARCHAR)
-        [],  # 3: lang (VARCHAR)
-        [],  # 4: card_name (VARCHAR)
-        [],  # 5: card_num (INT64)
+        [],  # 3: card_name (VARCHAR)
+        [],  # 4: card_num (VARCHAR)
+        [],  # 5: card_type (VARCHAR)
         [],  # 6: vector (FLOAT_VECTOR)
     ]
 
@@ -87,37 +93,12 @@ def _execute_batch_insert(images, metadata_list, temp_file_paths):
         shutil.move(src_path, dest_path)
         db_img_path = f"images/{new_filename}"
 
-        # --- 处理 card_num ---
-        raw_num = info.get("card_num", "")
-        final_num = -1  # 默认值，代表 None
-
-        if raw_num:
-            # 去掉可能存在的空格
-            raw_num_str = str(raw_num).strip()
-            # 如果是 "None" 字符串 或者为空
-            if raw_num_str.lower() == "none" or raw_num_str == "":
-                final_num = -1
-            else:
-                # 尝试提取数字 (比如 "004" -> 4)
-                try:
-                    # 过滤掉非数字字符 (防止有 'No.004' 这种写法)
-                    import re
-                    # 只提取数字部分
-                    digits = re.findall(r'\d+', raw_num_str)
-                    if digits:
-                        final_num = int(digits[0])
-                    else:
-                        final_num = -1
-                except:
-                    final_num = -1
-        # ----------------------------
-
         entities[0].append(meta_data["md5"])  # img_md5
         entities[1].append(db_img_path)  # img_path
         entities[2].append(info["source_id"])  # source_id
-        entities[3].append(info["lang"])  # lang
-        entities[4].append(info["card_name"])  # card_name
-        entities[5].append(final_num)  # card_num (INT)
+        entities[3].append(info["card_name"])  # card_name
+        entities[4].append(info["card_num"])  # card_num
+        entities[5].append(info.get("card_type", ""))  # card_type
         entities[6].append(vec)  # vector (最后)
 
     # 4. 插入 Milvus
@@ -243,7 +224,7 @@ def upload_zip(file: UploadFile = File(...)):
     """
     上传 ZIP 存入向量库
     大文件夹.zip
-        小文件夹必须遵循该格式: ('129873', {'us'}, 'Swadloon'), 2
+        小文件夹必须遵循该格式: 695,阿罗拉 拉达,075_151[,Reverse Holo]
             图片...
     """
     if not file.filename.endswith(".zip"):

@@ -363,14 +363,9 @@
                         <input type="text" id="cardNameInput" class="form-input" placeholder="例如: Charizard, Pikachu...">
                     </div>
 
-                    <!-- 语言选择 -->
                     <div class="form-group">
-                        <label for="langInput">语言区域</label>
-                        <select id="langInput" class="form-select">
-                            <option value="">全部语言 (All)</option>
-                            <option value="us">🇺🇸 英文 (US)</option>
-                            <option value="tc">🇨🇳 繁体中文 (TC)</option>
-                        </select>
+                        <label for="cardTypeInput">卡片类型 (可选)</label>
+                        <input type="text" id="cardTypeInput" class="form-input" placeholder="例如: Reverse Holo">
                     </div>
                 </div>
 
@@ -471,10 +466,10 @@
             }
         }
 
-        // --- API 2: 元数据搜索 (新增 lang 参数) ---
+        // --- API 2: 元数据搜索 (新增 card_type 参数) ---
         async function searchByMetadata() {
             const name = document.getElementById('cardNameInput').value.trim();
-            const lang = document.getElementById('langInput').value; // 获取语言
+            const cardType = document.getElementById('cardTypeInput').value.trim();
             const limit = document.getElementById('textLimit').value;
             const btn = document.getElementById('btnTextSearch');
 
@@ -484,7 +479,7 @@
                 // 构造 URL 参数
                 const params = new URLSearchParams({ limit: limit });
                 if (name) params.append('card_name', name);
-                if (lang) params.append('lang', lang); // 只有选中了才传
+                if (cardType) params.append('card_type', cardType);
 
                 const res = await fetch(`/api/search/state?${params.toString()}`, {
                     method: 'POST', headers: { 'Accept': 'application/json' }, body: ''
@@ -527,9 +522,7 @@
                         </div>`;
                 }
 
-                // 简单的语言标签处理
-                const langCode = item.lang ? item.lang.toLowerCase() : '';
-                const langClass = (langCode === 'us' || langCode === 'tc') ? langCode : '';
+                const cardTypeTag = item.card_type ? `<span class="lang-tag">${item.card_type}</span>` : '';
 
                 const html = `
                     <div class="result-card" style="opacity:0; animation:fadeIn 0.5s forwards ${index * 0.05}s">
@@ -539,8 +532,8 @@
                         <div class="card-info">
                             <div class="card-title" title="${item.card_name}">${item.card_name}</div>
                             <div class="card-meta">
-                                <span class="lang-tag ${langClass}">${item.lang ? item.lang.toUpperCase() : 'UNK'}</span>
                                 <span>${item.card_num ? '#' + item.card_num : ''}</span>
+                                ${cardTypeTag}
                             </div>
                             <div class="result-card-class ${showScore ? 'show-score' : ''}">
                                 ${scoreHtml}

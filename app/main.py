@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from app.core.models_loader import global_models
-from app.routers import search, upload, view
+from app.api import search, upload, view
 from app.core.config import settings
 import os
 
