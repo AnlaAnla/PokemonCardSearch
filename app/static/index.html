@@ -160,6 +160,7 @@
         /* --- 公共控件样式 --- */
         .controls {
             display: flex;
+            flex-wrap: wrap;
             justify-content: center;
             align-items: center;
             gap: 1rem;
@@ -349,6 +350,14 @@
                         <label>显示数量:</label>
                         <input type="number" id="imgTopN" class="limit-input" value="5" min="1" max="20">
                     </div>
+                    <label style="display:flex; align-items:center; gap:0.5rem;">
+                        <input type="checkbox" id="ocrRerankInput" onchange="toggleOcrWeightInput()">
+                        <span>OCR rerank</span>
+                    </label>
+                    <div style="display:flex; align-items:center; gap:0.5rem;">
+                        <label for="ocrWeightInput">OCR weight:</label>
+                        <input type="number" id="ocrWeightInput" class="limit-input" value="0.5" min="0" max="0.35" step="0.01" disabled>
+                    </div>
                     <button class="search-btn" onclick="searchImage()" id="btnImgSearch">
                         <div class="spinner"></div> 搜索相似
                     </button>
@@ -415,6 +424,11 @@
         const previewImg = document.getElementById('preview-img');
         const placeholder = document.getElementById('upload-placeholder');
 
+        function toggleOcrWeightInput() {
+            const enabled = document.getElementById('ocrRerankInput').checked;
+            document.getElementById('ocrWeightInput').disabled = !enabled;
+        }
+
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(e => {
             dropZone.addEventListener(e, (ev) => { ev.preventDefault(); ev.stopPropagation(); }, false);
         });
@@ -450,13 +464,25 @@
                 const formData = new FormData();
                 formData.append('file', imgInput.files[0]);
                 const topN = document.getElementById('imgTopN').value;
+                const ocrRerank = document.getElementById('ocrRerankInput').checked;
+                const ocrWeight = document.getElementById('ocrWeightInput').value;
+                const params = new URLSearchParams({ top_k: topN });
+                if (ocrRerank) {
+                    params.append('ocr_rerank', 'true');
+                    params.append('ocr_weight', ocrWeight);
+                }
 
-                const res = await fetch(`/api/search/image?top_k=${topN}`, {
-                    method: 'POST', body: formData
+                const res = await fetch(`/api/search/image?${params.toString()}`, {
+                    method: 'POST',
+                    body: formData,
+                    cache: 'no-store'
                 });
                 const data = await res.json();
 
-                showStats(`🔍 图像匹配完成，显示最相似的 <b>${data.results.length}</b> 张卡片`);
+                const ocrStatus = data.ocr
+                    ? ` | OCR: <b>${data.ocr.applied ? 'applied' : 'skipped'}</b> (${data.ocr.reason || 'unknown'})`
+                    : '';
+                showStats(`🔍 图像匹配完成，显示最相似的 <b>${data.results.length}</b> 张卡片${ocrStatus}`);
                 renderResults(data.results, true);
 
             } catch (e) {
@@ -515,10 +541,11 @@
                 let scoreHtml = '';
                 if (showScore && item.score !== undefined) {
                     const pct = (item.score * 100).toFixed(1);
+                    const rawScore = Number(item.score).toFixed(4);
                     scoreHtml = `
                         <div class="similarity-wrapper">
                             <div class="score-bar-bg"><div class="score-bar-fill" style="width:${pct}%"></div></div>
-                            <div class="score-text">相似度: ${pct}%</div>
+                            <div class="score-text">相似度: ${pct}% | Score: ${rawScore}</div>
                         </div>`;
                 }
 
