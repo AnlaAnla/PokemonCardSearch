@@ -170,15 +170,16 @@ def process_zip_file(zip_path: str):
                     new_filename = f"{img_md5}{file_ext}"
 
                     # --- C. 读取图片用于推理 ---
-                    img_cv = cv2.imread(full_temp_path)
-                    if img_cv is None:
-                        print(f"Warning: Failed to read image {full_temp_path}")
+                    try:
+                        with Image.open(full_temp_path) as pil_img:
+                            # 统一转换为 RGB Numpy 数组
+                            img_rgb = np.array(pil_img.convert("RGB"))
+                    except Exception as e:
+                        print(f"Warning: Failed to read image {full_temp_path}: {e}")
                         continue
 
-                    img_rgb = cv2.cvtColor(img_cv, cv2.COLOR_BGR2RGB)
-
                     # --- D. 加入批处理队列 ---
-                    batch_images.append(img_rgb)
+                    batch_images.append(img_rgb)  # 直接将 RGB 送入 YOLO 队列
                     batch_temp_paths.append(full_temp_path)
                     batch_metadata.append({
                         "meta": meta,

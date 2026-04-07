@@ -3,11 +3,12 @@ import io
 
 import numpy as np
 from fastapi import APIRouter, File, UploadFile
-from PIL import Image
+from PIL import Image, ImageOps
 
 from app.core.models_loader import global_models
 from app.db.milvus_client import milvus_collection
 from app.utils.ocr_reranker import rerank_results_with_ocr
+import cv2
 
 router = APIRouter()
 
@@ -21,6 +22,8 @@ async def search_image(
 ):
     content = await file.read()
     image = Image.open(io.BytesIO(content)).convert("RGB")
+    image = ImageOps.exif_transpose(image)
+
     image_np = np.array(image)
 
     global_models.yolo.predict_batch([image_np])
@@ -28,6 +31,8 @@ async def search_image(
 
     if cropped_img is None:
         cropped_img = image_np
+
+    Image.fromarray(cropped_img).save("temp_yolo.jpg")
 
     vectors = global_models.vit.run([cropped_img], normalize=True)
     query_vector = vectors[0].tolist()

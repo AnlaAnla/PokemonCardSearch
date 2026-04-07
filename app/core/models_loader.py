@@ -2,12 +2,12 @@ from typing import Any
 
 from app.core.config import settings
 from app.utils.MyBatchOnnxYolo import MyBatchOnnxYolo
-from app.utils.MyViTFeatureExtractor import MyViTFeatureExtractor
+from app.utils.MyBatchModel_DINOV2 import MyDinoHFExtractor
 
 
 class GlobalModels:
     yolo: MyBatchOnnxYolo = None
-    vit: MyViTFeatureExtractor = None
+    vit: MyDinoHFExtractor = None
     ocr: Any = None
 
     @classmethod
@@ -16,7 +16,7 @@ class GlobalModels:
         cls.yolo = MyBatchOnnxYolo(settings.YOLO_MODEL_PATH, task="segment")
 
         print("Loading ViT model...")
-        cls.vit = MyViTFeatureExtractor(settings.VIT_MODEL_PATH)
+        cls.vit = MyDinoHFExtractor(settings.VIT_MODEL_PATH)
 
         print("Loading OCR model...")
         try:
