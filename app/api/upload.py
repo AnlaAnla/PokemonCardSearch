@@ -4,6 +4,8 @@ import zipfile
 import hashlib
 import shutil
 import cv2
+import numpy as np
+from PIL import Image
 import glob
 from uuid import uuid4
 import shutil
@@ -11,6 +13,7 @@ from app.core.config import settings
 from app.core.models_loader import global_models
 from app.db.milvus_client import milvus_collection
 from app.utils.parser import parse_folder_name
+from app.utils.load_image_safely import load_image_safely
 
 router = APIRouter()
 
@@ -121,12 +124,28 @@ def process_zip_file(zip_path: str):
 
     total_inserted = 0
     total_skipped = 0
+    total_images = 0
 
     try:
         # 1. 解压
         print(f"Unzipping {zip_path}...")
         with zipfile.ZipFile(zip_path, 'r') as zip_ref:
             zip_ref.extractall(extract_root)
+
+        # 先统计总图片数，保证进度里的总数固定
+        total_images = 0
+        for root, dirs, files in os.walk(extract_root):
+            raw_folder_name = os.path.basename(root)
+            folder_name = fix_text_encoding(raw_folder_name)
+            meta = parse_folder_name(folder_name)
+
+            if not meta:
+                continue
+
+            total_images += sum(
+                1 for file in files
+                if file.lower().endswith(('.png', '.jpg', '.jpeg', '.webp', '.bmp'))
+            )
 
         # 准备批处理容器
         batch_images = []
@@ -171,9 +190,7 @@ def process_zip_file(zip_path: str):
 
                     # --- C. 读取图片用于推理 ---
                     try:
-                        with Image.open(full_temp_path) as pil_img:
-                            # 统一转换为 RGB Numpy 数组
-                            img_rgb = np.array(pil_img.convert("RGB"))
+                        img_rgb = load_image_safely(full_temp_path)
                     except Exception as e:
                         print(f"Warning: Failed to read image {full_temp_path}: {e}")
                         continue
@@ -191,7 +208,7 @@ def process_zip_file(zip_path: str):
                     if len(batch_images) >= settings.BATCH_SIZE:
                         count = _execute_batch_insert(batch_images, batch_metadata, batch_temp_paths)
                         total_inserted += count
-                        print(f"Processed batch, inserted: {count}")
+                        print(f"Processed batch, inserted: {count} ({total_inserted}/{total_images})")
 
                         # 清空队列
                         batch_images = []
@@ -202,6 +219,7 @@ def process_zip_file(zip_path: str):
         if batch_images:
             count = _execute_batch_insert(batch_images, batch_metadata, batch_temp_paths)
             total_inserted += count
+            print(f"Processed batch, inserted: {count} ({total_inserted}/{total_images})")
 
         # 强制刷新 Milvus 确保数据可见
         milvus_collection.flush()

@@ -8,6 +8,7 @@ from PIL import Image, ImageOps
 from app.core.models_loader import global_models
 from app.db.milvus_client import milvus_collection
 from app.utils.ocr_reranker import rerank_results_with_ocr
+from app.utils.load_image_safely import load_image_safely
 import cv2
 
 router = APIRouter()
@@ -21,10 +22,7 @@ async def search_image(
     ocr_weight: float = 0.5,
 ):
     content = await file.read()
-    image = Image.open(io.BytesIO(content)).convert("RGB")
-    image = ImageOps.exif_transpose(image)
-
-    image_np = np.array(image)
+    image_np = load_image_safely(io.BytesIO(content))
 
     global_models.yolo.predict_batch([image_np])
     cropped_img = global_models.yolo.get_max_img(0, cls_id=0)
