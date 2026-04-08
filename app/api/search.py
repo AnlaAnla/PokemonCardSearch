@@ -65,7 +65,7 @@ async def search_image(
 
     ocr_info = None
     if ocr_rerank:
-        # 仅在用户显式开启时，对前几名里连续同名的结果做 OCR 加分重排。
+        # 仅在用户显式开启时，对从 top1 开始连续同名的结果做 OCR 加分重排。
         formatted_results, ocr_info = rerank_results_with_ocr(
             card_image=cropped_img,
             results=formatted_results,

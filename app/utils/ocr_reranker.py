@@ -45,7 +45,7 @@ def rerank_results_with_ocr(
         return reranked_results, rerank_info
 
     # 只处理前几名里连续出现的同名卡，避免 OCR 误识别影响无关结果。
-    group_indices = find_name_streak_group(reranked_results, scan_limit=scan_limit)
+    group_indices = find_top1_name_streak_group(reranked_results, scan_limit=scan_limit)
     if not group_indices:
         rerank_info["reason"] = "no_name_streak"
         return reranked_results, rerank_info
@@ -88,31 +88,30 @@ def rerank_results_with_ocr(
     return reranked_results, rerank_info
 
 
-def find_name_streak_group(
+def find_top1_name_streak_group(
     results: Sequence[Dict[str, Any]],
     scan_limit: int = 6,
     min_group_size: int = 2,
 ) -> List[int]:
     upper_bound = min(len(results), max(scan_limit, min_group_size))
-    best_group: List[int] = []
-    index = 0
+    if upper_bound < min_group_size:
+        return []
 
-    while index < upper_bound:
-        current_name = normalize_name(results[index].get("card_name", ""))
-        streak_end = index + 1
-        while streak_end < upper_bound:
-            next_name = normalize_name(results[streak_end].get("card_name", ""))
-            if not current_name or next_name != current_name:
-                break
-            streak_end += 1
+    top1_name = normalize_name(results[0].get("card_name", ""))
+    if not top1_name:
+        return []
 
-        streak = list(range(index, streak_end))
-        if len(streak) >= min_group_size and len(streak) > len(best_group):
-            best_group = streak
+    streak_end = 1
+    while streak_end < upper_bound:
+        next_name = normalize_name(results[streak_end].get("card_name", ""))
+        if next_name != top1_name:
+            break
+        streak_end += 1
 
-        index = streak_end
+    if streak_end < min_group_size:
+        return []
 
-    return best_group
+    return list(range(streak_end))
 
 
 def extract_card_number_text(card_image: np.ndarray, ocr_engine: Any) -> Dict[str, Any]:
